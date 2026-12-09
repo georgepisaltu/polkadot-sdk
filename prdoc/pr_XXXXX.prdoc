@@ -1,0 +1,23 @@
+title: 'Add pallet-custom-tx-tags to order a transaction after another one'
+doc:
+- audience: Runtime Dev
+  description: |-
+    Adds `pallet-custom-tx-tags` and its `CustomTxTags` transaction extension. The extension is
+    disabled by default and then does nothing. When enabled, it gives the transaction a tag built
+    from its authorized origin, the extension itself and its inherited implication. The tag is
+    recorded on chain for `TagLifetime` blocks and provided to the transaction pool. An enabled
+    extension may require the tag of another transaction until an expiry block: before the expiry
+    the transaction is only valid in a block once the required tag is recorded, and the pool is
+    told about the dependency. Recorded tags are removed by the authorized `sweep` call, which
+    the offchain worker of the pallet submits.
+
+    The extension must be placed after the extensions which authorize an origin. The
+    `CustomTxTagsApi` runtime API returns the tag of a transaction.
+
+    The kitchensink runtime uses the extension, nested with `AuthorizeCall` in the first element
+    of its pipeline.
+crates:
+- name: pallet-custom-tx-tags
+  bump: major
+- name: polkadot-sdk
+  bump: minor

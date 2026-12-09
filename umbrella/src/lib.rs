@@ -468,6 +468,10 @@ pub use pallet_conviction_voting;
 #[cfg(feature = "pallet-core-fellowship")]
 pub use pallet_core_fellowship;
 
+/// FRAME pallet to order a transaction after another one through transaction pool tags.
+#[cfg(feature = "pallet-custom-tx-tags")]
+pub use pallet_custom_tx_tags;
+
 /// FRAME pallet for Dynamic Allocation Pool (DAP).
 #[cfg(feature = "pallet-dap")]
 pub use pallet_dap;

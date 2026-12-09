@@ -12239,6 +12239,7 @@ dependencies = [
  "node-primitives",
  "pallet-asset-conversion",
  "pallet-asset-conversion-tx-payment",
+ "pallet-custom-tx-tags",
  "pallet-revive",
  "pallet-skip-feeless-payment",
  "parity-scale-codec",
@@ -13564,6 +13565,23 @@ dependencies = [
  "parity-scale-codec",
  "scale-info",
  "sp-arithmetic 23.0.0",
+ "sp-core 28.0.0",
+ "sp-io 30.0.0",
+ "sp-runtime 31.0.1",
+]
+
+[[package]]
+name = "pallet-custom-tx-tags"
+version = "0.1.0"
+dependencies = [
+ "environmental",
+ "frame-benchmarking",
+ "frame-support",
+ "frame-system",
+ "log",
+ "parity-scale-codec",
+ "scale-info",
+ "sp-api 26.0.0",
  "sp-core 28.0.0",
  "sp-io 30.0.0",
  "sp-runtime 31.0.1",
@@ -18232,6 +18250,7 @@ dependencies = [
  "pallet-contracts-uapi",
  "pallet-conviction-voting",
  "pallet-core-fellowship",
+ "pallet-custom-tx-tags",
  "pallet-dap",
  "pallet-delegated-staking",
  "pallet-democracy",

@@ -1651,7 +1651,10 @@ where
 			.saturating_sub(1);
 		let era = Era::mortal(period, current_block);
 		let tx_ext: TxExtension = (
-			frame_system::AuthorizeCall::<Runtime>::new(),
+			(
+				frame_system::AuthorizeCall::<Runtime>::new(),
+				pallet_custom_tx_tags::CustomTxTags::<Runtime>::new_disabled(),
+			),
 			frame_system::CheckNonZeroSender::<Runtime>::new(),
 			frame_system::CheckSpecVersion::<Runtime>::new(),
 			frame_system::CheckTxVersion::<Runtime>::new(),
@@ -1711,7 +1714,10 @@ where
 {
 	fn create_extension() -> Self::Extension {
 		(
-			frame_system::AuthorizeCall::<Runtime>::new(),
+			(
+				frame_system::AuthorizeCall::<Runtime>::new(),
+				pallet_custom_tx_tags::CustomTxTags::<Runtime>::new_disabled(),
+			),
 			frame_system::CheckNonZeroSender::<Runtime>::new(),
 			frame_system::CheckSpecVersion::<Runtime>::new(),
 			frame_system::CheckTxVersion::<Runtime>::new(),
@@ -2281,6 +2287,19 @@ impl pallet_transaction_storage::Config for Runtime {
 		ConstU32<{ pallet_transaction_storage::DEFAULT_MAX_BLOCK_TRANSACTIONS }>;
 	type MaxTransactionSize =
 		ConstU32<{ pallet_transaction_storage::DEFAULT_MAX_TRANSACTION_SIZE }>;
+}
+
+parameter_types! {
+	pub const CustomTxTagsSweepPriority: TransactionPriority = TransactionPriority::MAX / 2;
+}
+
+impl pallet_custom_tx_tags::Config for Runtime {
+	// A parachain would count in the blocks of its relay chain.
+	type BlockNumberProvider = System;
+	type TagLifetime = ConstU32<MINUTES>;
+	type MaxSweep = ConstU32<64>;
+	type SweepPriority = CustomTxTagsSweepPriority;
+	type WeightInfo = pallet_custom_tx_tags::weights::SubstrateWeight<Runtime>;
 }
 
 impl pallet_verify_signature::Config for Runtime {
@@ -3206,6 +3225,9 @@ mod runtime {
 
 	#[runtime::pallet_index(100)]
 	pub type HrmpPara = pallet_hrmp_para::Pallet<Runtime>;
+
+	#[runtime::pallet_index(101)]
+	pub type CustomTxTags = pallet_custom_tx_tags::Pallet<Runtime>;
 }
 
 /// The address format for describing accounts.
@@ -3223,8 +3245,12 @@ pub type BlockId = generic::BlockId<Block>;
 /// When you change this, you **MUST** modify [`sign`] in `bin/node/testing/src/keyring.rs`!
 ///
 /// [`sign`]: <../../testing/src/keyring.rs.html>
+///
+/// [`pallet_custom_tx_tags::CustomTxTags`] comes right after the extensions which authorize an
+/// origin: its tag is built from the authorized origin and from every extension after it. It is
+/// nested with `AuthorizeCall` because a pipeline is a tuple of at most 12 elements.
 pub type TxExtension = (
-	frame_system::AuthorizeCall<Runtime>,
+	(frame_system::AuthorizeCall<Runtime>, pallet_custom_tx_tags::CustomTxTags<Runtime>),
 	frame_system::CheckNonZeroSender<Runtime>,
 	frame_system::CheckSpecVersion<Runtime>,
 	frame_system::CheckTxVersion<Runtime>,
@@ -3251,7 +3277,10 @@ impl EthExtra for EthExtraImpl {
 
 	fn get_eth_extension(nonce: u32, tip: Balance) -> Self::ExtensionV0 {
 		(
-			frame_system::AuthorizeCall::<Runtime>::new(),
+			(
+				frame_system::AuthorizeCall::<Runtime>::new(),
+				pallet_custom_tx_tags::CustomTxTags::<Runtime>::new_disabled(),
+			),
 			frame_system::CheckNonZeroSender::<Runtime>::new(),
 			frame_system::CheckSpecVersion::<Runtime>::new(),
 			frame_system::CheckTxVersion::<Runtime>::new(),
@@ -3589,6 +3618,7 @@ mod benches {
 		[pallet_asset_conversion_ops, AssetConversionMigration]
 		[pallet_verify_signature, VerifySignature]
 		[pallet_meta_tx, MetaTx]
+		[pallet_custom_tx_tags, CustomTxTags]
 		[pallet_psm, Psm]
 	);
 }
@@ -3658,6 +3688,15 @@ pallet_revive::impl_runtime_apis_plus_revive_traits!(
 			block_hash: <Block as BlockT>::Hash,
 		) -> TransactionValidity {
 			Executive::validate_transaction(source, tx, block_hash)
+		}
+	}
+
+	impl pallet_custom_tx_tags::runtime_api::CustomTxTagsApi<Block, Hash> for Runtime {
+		fn tag(tx: <Block as BlockT>::Extrinsic, block_hash: <Block as BlockT>::Hash) -> Option<Hash> {
+			CustomTxTags::capture_tag(|| {
+				Executive::validate_transaction(TransactionSource::External, tx, block_hash)
+			})
+			.1
 		}
 	}
 
@@ -4294,6 +4333,9 @@ pallet_revive::impl_runtime_apis_plus_revive_traits!(
 	}
 
 );
+
+#[cfg(test)]
+mod custom_tx_tags_tests;
 
 #[cfg(test)]
 mod tests {
